@@ -1125,11 +1125,14 @@ function disegna() {
 
 /* ---- menu ---- */
 const quando = s => s ? `${(STANZE[s.stanza] || {}).nome || '?'}, ${Math.floor(s.tempo / 60000)} min` : '(vuoto)';
-function vociMenu() { const m = E.menu; if (m === 'salva') return [1, 2, 3].map(i => [`${i}. ${quando(leggi('s' + i))}`, () => { salva('s' + i); fx('prendi'); E.menu = 'main'; }]).concat([['Indietro', () => { E.menu = 'main'; }]]); if (m === 'carica') return ['auto', 's1', 's2', 's3'].map((k, i) => [`${i ? i + '.' : 'Automatico:'} ${quando(leggi(k))}`, () => { if (leggi(k)) carica(k); }]).concat([['Indietro', () => { E.menu = E.titolo ? null : 'main'; }]]);
+// nel riquadro del menu i nomi lunghi si accorciano, altrimenti escono dal bordo
+function rigaPartita(pre, s) { let t = pre + quando(s); if (largo(t) <= 188) return t; const coda = '..., ' + Math.floor(s.tempo / 60000) + ' min'; let n = pre + STANZE[s.stanza].nome; while (largo(n + coda) > 188) n = n.slice(0, -1); return n.trimEnd() + coda; }
+function vociMenu() { const m = E.menu; if (m === 'salva') return [1, 2, 3].map(i => [rigaPartita(i + '. ', leggi('s' + i)), () => { salva('s' + i); fx('prendi'); E.menu = 'main'; }]).concat([['Esporta tutto in un file', esporta], ['Indietro', () => { E.menu = 'main'; }]]); if (m === 'carica') return ['auto', 's1', 's2', 's3'].map((k, i) => [rigaPartita(i ? i + '. ' : 'Automatico: ', leggi(k)), () => { if (leggi(k)) carica(k); }]).concat([...(ciSonoPartite() ? [['Esporta tutto in un file', esporta]] : []), ...(E.titolo ? [['Importa da un file', importa]] : []), ['Indietro', () => { E.menu = E.titolo ? null : 'main'; }]]);
+  if (m === 'avviso') return [...E.avviso.righe.map(t => [t]), ['Ho capito', () => { E.menu = E.avviso.dopo; }]]; if (m === 'importa') return [['Le partite del file vanno al posto'], ['di quelle negli stessi spazi qui.'], ['Sì, sostituisci', mettiImportate], ['No, lascia tutto com’è', () => { E.daImportare = null; E.menu = 'carica'; }]];
   if (m === 'nuova') return [['Sì, e butto la partita vecchia', () => { E.menu = null; nuovaPartita(); }], ['No, torno indietro', () => { E.menu = null; }]];
   return [['Continua', () => { E.menu = null; }], ...(siSalva() ? [['Salva partita', () => { E.menu = 'salva'; }]] : []), ['Carica partita', () => { E.menu = 'carica'; }], ...vociAudio(), ['Testo: ' + ['lento', 'normale', 'svelto'][OPZ.testo], () => { OPZ.testo = (OPZ.testo + 1) % 3; salvaOpz(); }], ['Torna al titolo', () => { E.menu = null; vaiTitolo(); }]]; }
-function disegnaMenu(p) { const v = vociMenu(), h = v.length * 14 + 30, y = 100 - (h >> 1); p.r(60, y, 200, h, 36); p.b(60, y, 200, h, 33); p.b(62, y + 2, 196, h - 4, 38); p.tc({ salva: 'DOVE SALVO?', carica: 'COSA CARICO?', nuova: 'RICOMINCIO DA CAPO?' }[E.menu] || 'PAUSA PIPÌ', 160, y + 8, 9); v.forEach(([t], i) => p.tc(t, 160, y + 24 + i * 14, menuSotto() === i ? 34 : 35)); }
-function menuSotto() { const v = vociMenu(), y = 100 - ((v.length * 14 + 30) >> 1) + 22; const i = Math.floor((E.my - y) / 14); return E.mx > 62 && E.mx < 258 && i >= 0 && i < v.length ? i : -1; }
+function disegnaMenu(p) { const v = vociMenu(), h = v.length * 14 + 30, y = 100 - (h >> 1); p.r(60, y, 200, h, 36); p.b(60, y, 200, h, 33); p.b(62, y + 2, 196, h - 4, 38); p.tc({ salva: 'DOVE SALVO?', carica: 'COSA CARICO?', nuova: 'RICOMINCIO DA CAPO?', importa: 'QUI CI SONO GIÀ PARTITE', avviso: E.avviso && E.avviso.titolo }[E.menu] || 'PAUSA PIPÌ', 160, y + 8, 9); v.forEach(([t, f], i) => p.tc(t, 160, y + 24 + i * 14, menuSotto() === i ? 34 : f ? 35 : 22)); }
+function menuSotto() { const v = vociMenu(), y = 100 - ((v.length * 14 + 30) >> 1) + 22; const i = Math.floor((E.my - y) / 14); return E.mx > 62 && E.mx < 258 && i >= 0 && i < v.length && v[i][1] ? i : -1; }
 
 /* ---- clic ---- */
 function clic(destro) {
@@ -1464,6 +1467,33 @@ const SCENETTE = {
 const moneta = (p, x, y, t) => { p.e(x, y, 2, 2, 1); if (Math.floor(t / 70) & 1) p.r(x, y - 1, 1, 3, 9); else p.e(x, y, 1, 1, 9); };
 const segueOmbra = (x, y, ms) => { parti(ms, (p, t, q) => { p.ombra(x, 133, 3 + q * 12, 1 + q * 3); const Y = -40 + (y - 12 + 40) * q * q; p.poly([x - 14, Y, x + 12, Y, x + 12, Y + 4, x + 4, Y + 6, x + 4, Y + 10, x + 8, Y + 14, x - 8, Y + 14, x - 4, Y + 10, x - 4, Y + 6, x - 14, Y + 2], 26); p.r(x - 12, Y, 24, 1, 23); }); return dormi(ms); };
 function roba(x, y) { const k = Math.floor(Math.random() * 4), s = Math.random() < .5 ? -1 : 1; lancio(x, y, x + s * (70 + Math.random() * 90), y + 10, 620, 34, (p, X, Y, t) => { const g = Math.floor(t / 90) & 1; if (k === 0) { p.r(X - 5, Y - 5, 10, 10, 1); p.r(X - 4, Y - 4, 8, 3, 28); p.r(g ? -4 + X : X + 2, Y - 1, 2, 6, 23); } else if (k === 1) { p.r(X - (g ? 2 : 5), Y - (g ? 5 : 2), g ? 4 : 10, g ? 10 : 4, 1); p.r(X - (g ? 1 : 4), Y - (g ? 4 : 1), g ? 2 : 8, g ? 8 : 2, 11); } else if (k === 2) { p.r(X - 4, Y - 2, 8, 5, 1); p.r(X - 3, Y - 1, 6, 3, 4); } else { p.e(X, Y, 4, g ? 4 : 2, 1); p.e(X, Y, 3, g ? 3 : 1, 22); } }); }
+
+/* ============ salvataggi su file: per cambiare PC o browser ============
+   Si esporta tutto (automatico e i tre posti) in un file .json; si importa solo dal titolo,
+   cosi' il salvataggio automatico della partita in corso non cancella quello appena importato. */
+const POSTI = ['auto', 's1', 's2', 's3'];
+const ciSonoPartite = () => POSTI.some(k => leggi(k));
+// il browser vero; il collaudo mette al loro posto un browser finto
+const FILE = {
+  scarica(nome, testo) { const u = URL.createObjectURL(new Blob([testo], { type: 'application/json' })), a = document.createElement('a'); a.href = u; a.download = nome; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); },
+  scegli(fatto) { const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json'; i.onchange = async () => { const f = i.files[0]; if (!f) return; let t = ''; try { if (f.size < 1e6) t = await f.text(); } catch (e) { } fatto(t); }; i.click(); }
+};
+function avviso(titolo, righe, dopo = 'carica') { E.avviso = { titolo, righe, dopo }; E.menu = 'avviso'; }
+function testoEsporta() { const partite = {}; for (const k of POSTI) { const s = leggi(k); if (s) partite[k] = s; } return JSON.stringify({ gioco: 'The Wip Adventures', v: 1, quando: new Date().toISOString(), partite }, null, 1); }
+function esporta() {
+  if (siSalva()) salva('auto'); const d = new Date(), due = n => String(n).padStart(2, '0'), nome = `wip-adventures-salvataggi-${d.getFullYear()}-${due(d.getMonth() + 1)}-${due(d.getDate())}.json`, testo = testoEsporta();
+  // scaricare e scegliere un file si puo' solo a clic finito: sul telefono il tocco appena appoggiato non basta
+  E.gesto = () => { FILE.scarica(nome, testo); avviso('ESPORTATO!', ['Il file è tra i download.', 'Portatelo sull’altro PC, e dal titolo:', '"Carica partita", "Importa da un file".'], E.titolo ? 'carica' : 'main'); };
+}
+function importa() { E.gesto = () => FILE.scegli(testo => { if (!E.titolo) return; const p = leggiFile(testo); if (!p) return avviso('NON CI SIAMO', ['Questo file non contiene', 'salvataggi del gioco.', 'Non ho toccato niente.']); E.daImportare = p; if (Object.keys(p).some(k => leggi(k))) E.menu = 'importa'; else mettiImportate(); }); }
+const cosa = x => !!x && typeof x === 'object' && !Array.isArray(x), ce = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
+// un file rovinato o di altra roba non deve mai finire tra i salvataggi: poi il gioco si pianterebbe
+const partitaBuona = s => cosa(s) && ce(STANZE, s.stanza) && WIP.includes(s.capo) && Array.isArray(s.inv) && s.inv.every(i => ce(OGGETTI, i)) && cosa(s.f) && Array.isArray(s.barz) && s.barz.every(b => ce(BARZ, b)) && Array.isArray(s.inedito) && s.inedito.every(Number.isInteger) && ['', '_m', '_s', '_p'].includes(s.costume) && Number.isInteger(s.parte) && Number.isFinite(s.tempo) && typeof s.da === 'string';
+function leggiFile(testo) { let d; try { d = JSON.parse(testo); } catch (e) { return null; } if (!cosa(d) || d.gioco !== 'The Wip Adventures' || !cosa(d.partite)) return null; const p = {}; for (const k of POSTI) if (ce(d.partite, k)) { if (!partitaBuona(d.partite[k])) return null; p[k] = d.partite[k]; } return Object.keys(p).length ? p : null; }
+function mettiImportate() {
+  const p = E.daImportare; E.daImportare = null; const l = LS(); let ok = true; for (const k in p) { const j = JSON.stringify(p[k]); MEM.d[k] = j; try { l && l.setItem('wipadv_' + k, j); } catch (e) { ok = false; } }
+  if (!ok) return avviso('NON CI SIAMO', ['Il browser non mi lascia', 'salvare le partite.']); fx('prendi'); const n = Object.keys(p).length; avviso('IMPORTATO!', [n === 1 ? 'Una partita, pronta da caricare.' : n + ' partite, pronte da caricare.']);
+}
 
 /* ============ barzellette, icone, inventario, aiuto del Simone ============ */
 const BARZ = {
@@ -2960,7 +2990,7 @@ if (typeof document !== 'undefined') (() => {
   try { Object.assign(OPZ, JSON.parse(localStorage.getItem('wipadv_opz') || '{}')); } catch (e) { } AU.musica = OPZ.musica; AU.piano = OPZ.piano; AU.effetti = OPZ.effetti; AU.voci = OPZ.voci;
   const misura = () => { const q = window.devicePixelRatio || 1, m = Math.min(innerWidth / BW, innerHeight / BH) * q, k = (m >= 1 ? Math.floor(m * 2) / 2 : m) / q; cv.style.width = BW * k + 'px'; cv.style.height = BH * k + 'px'; }; /* a mezzi ingrandimenti: i puntini doppi restano tutti uguali */ addEventListener('resize', misura); misura();
   const pos = e => { const r = cv.getBoundingClientRect(); punta((e.clientX - r.left) / r.width * BW, (e.clientY - r.top) / r.height * BH); E.sopraOgg = E.menu || E.titolo || E.cartello || E.occ ? null : sotto(E.mx, E.my); };
-  cv.addEventListener('pointermove', e => { E.mouse = e.pointerType === 'mouse'; pos(e); }); cv.addEventListener('pointerdown', e => { e.preventDefault(); pos(e); clic(e.button === 2); }); cv.addEventListener('contextmenu', e => e.preventDefault()); cv.addEventListener('pointerleave', () => { E.mouse = false; });
+  cv.addEventListener('pointermove', e => { E.mouse = e.pointerType === 'mouse'; pos(e); }); cv.addEventListener('pointerdown', e => { e.preventDefault(); pos(e); E.gesto = null; clic(e.button === 2); }); cv.addEventListener('click', () => { const g = E.gesto; E.gesto = null; if (g) g(); }); cv.addEventListener('contextmenu', e => e.preventDefault()); cv.addEventListener('pointerleave', () => { E.mouse = false; });
   addEventListener('keydown', e => { if (e.key === 'Tab' || e.key === 'h' || e.key === 'H') { E.evidenzia = true; e.preventDefault(); return; } if (e.key === 'F5' || e.key === 'F1' || e.key === ' ') e.preventDefault(); if (e.key === 'f' || e.key === 'F') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => { }); return; } AU.avvia(); if (!e.repeat) tasto(e.key); }); addEventListener('keyup', e => { if (e.key === 'Tab' || e.key === 'h' || e.key === 'H') E.evidenzia = false; });
   let u = performance.now(); const giro = n => { const dt = Math.min(60, n - u); u = n; passo(dt); punta(E.px, E.py); if (!E.occ && !E.menu) E.sopraOgg = E.titolo || E.cartello ? null : sotto(E.mx, E.my); disegna(); cx.putImageData(im, 0, 0); requestAnimationFrame(giro); }; vaiTitolo(); requestAnimationFrame(giro);
 })();
