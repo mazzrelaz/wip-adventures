@@ -1477,7 +1477,13 @@ const ciSonoPartite = () => POSTI.some(k => leggi(k));
 // il browser vero; il collaudo mette al loro posto un browser finto
 const FILE = {
   scarica(nome, testo) { const u = URL.createObjectURL(new Blob([testo], { type: 'application/json' })), a = document.createElement('a'); a.href = u; a.download = nome; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); },
-  scegli(fatto) { const i = document.createElement('input'); i.type = 'file'; i.accept = '.json,application/json'; i.onchange = async () => { const f = i.files[0]; if (!f) return; let t = ''; try { if (f.size < 1e6) t = await f.text(); } catch (e) { } fatto(t); }; i.click(); }
+  // su iPad e iPhone il campo deve stare nella pagina e il filtro sui .json puo' lasciare grigio il file buono: li' si accetta tutto e controlla leggiFile.
+  // Non ci si fida del solo avviso "change": finche' la scelta e' aperta si guarda anche se il file e' arrivato. fatto(null) = ha annullato
+  scegli(fatto) {
+    if (FILE.campo) FILE.campo.basta(); const i = document.createElement('input'); i.type = 'file'; if (!navigator.maxTouchPoints) i.accept = '.json,application/json'; i.style.cssText = 'position:fixed;left:0;top:0;width:1px;height:1px;opacity:0;pointer-events:none';
+    let preso = false; const fine = t => { i.basta(); fatto(t); }, guarda = () => { const f = i.files && i.files[0]; if (preso || !f) return; preso = true; if (f.size > 1e6) return fine(''); const r = new FileReader(); r.onload = () => fine(String(r.result)); r.onerror = () => fine(''); r.readAsText(f); };
+    const giro = setInterval(guarda, 400); i.basta = () => { clearInterval(giro); i.remove(); if (FILE.campo === i) FILE.campo = null; }; FILE.campo = i; i.addEventListener('change', guarda); i.addEventListener('input', guarda); i.addEventListener('cancel', () => { if (!preso) fine(null); }); document.body.append(i); i.click();
+  }
 };
 function avviso(titolo, righe, dopo = 'carica') { E.avviso = { titolo, righe, dopo }; E.menu = 'avviso'; }
 function testoEsporta() { const partite = {}; for (const k of POSTI) { const s = leggi(k); if (s) partite[k] = s; } return JSON.stringify({ gioco: 'The Wip Adventures', v: 1, quando: new Date().toISOString(), partite }, null, 1); }
@@ -1486,7 +1492,7 @@ function esporta() {
   // scaricare e scegliere un file si puo' solo a clic finito: sul telefono il tocco appena appoggiato non basta
   E.gesto = () => { FILE.scarica(nome, testo); avviso('ESPORTATO!', ['Il file è tra i download.', 'Portatelo sull’altro PC, e dal titolo:', '"Carica partita", "Importa da un file".'], E.titolo ? 'carica' : 'main'); };
 }
-function importa() { E.gesto = () => FILE.scegli(testo => { if (!E.titolo) return; const p = leggiFile(testo); if (!p) return avviso('NON CI SIAMO', ['Questo file non contiene', 'salvataggi del gioco.', 'Non ho toccato niente.']); E.daImportare = p; if (Object.keys(p).some(k => leggi(k))) E.menu = 'importa'; else mettiImportate(); }); }
+function importa() { E.gesto = () => { avviso('ASPETTO IL FILE...', ['Sceglietelo nella finestra', 'che si è aperta.']); FILE.scegli(testo => { if (!E.titolo) return; if (testo === null) { E.menu = 'carica'; return; } const p = leggiFile(testo); if (!p) return avviso('NON CI SIAMO', ['Questo file non contiene', 'salvataggi del gioco.', 'Non ho toccato niente.']); E.daImportare = p; if (Object.keys(p).some(k => leggi(k))) E.menu = 'importa'; else mettiImportate(); }); }; }
 const cosa = x => !!x && typeof x === 'object' && !Array.isArray(x), ce = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
 // un file rovinato o di altra roba non deve mai finire tra i salvataggi: poi il gioco si pianterebbe
 const partitaBuona = s => cosa(s) && ce(STANZE, s.stanza) && WIP.includes(s.capo) && Array.isArray(s.inv) && s.inv.every(i => ce(OGGETTI, i)) && cosa(s.f) && Array.isArray(s.barz) && s.barz.every(b => ce(BARZ, b)) && Array.isArray(s.inedito) && s.inedito.every(Number.isInteger) && ['', '_m', '_s', '_p'].includes(s.costume) && Number.isInteger(s.parte) && Number.isFinite(s.tempo) && typeof s.da === 'string';
