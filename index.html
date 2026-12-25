@@ -1081,10 +1081,12 @@ const aNome = n => { const m = n.match(/^(?:(il|lo|la|i|gli|le) |(l['’]))/i); 
 function frase() {
   if (E.occ) return ''; const v = E.verbo ? VERBI.find(x => x[0] === E.verbo)[1] : 'Vai a'; const s = E.sopraOgg; if (E.ogg1) { const n = s && s.id !== E.ogg1.id ? nomeOgg(s) : ''; return `${v} ${nomeOgg(E.ogg1)} ${E.verbo === 'dai' ? (n ? aNome(n) : 'a') : 'con ' + n}`; } if (!E.verbo && s && s.inv) return 'Usa ' + nomeOgg(s); if (!E.verbo && s && s.esce && s.fraseEsce) return s.fraseEsce; if (!s) return v; const n = nomeOgg(s); return !E.verbo ? 'Vai ' + aNome(n) : E.verbo === 'parla' ? 'Parla con ' + n : `${v} ${n}`;
 }
+// "Usa cucchiaino della coppa del nonno con..." non ci sta: si accorcia la prima cosa, che si e' gia' scelta
+function fraseCorta(l) { const q = frase(); if (!E.ogg1 || largo(q) <= l) return q; const n = nomeOgg(E.ogg1); let k = n, r = q; while (k.length > 6 && largo(r) > l) { k = k.slice(0, -1); r = q.replace(n, k.trimEnd() + '...'); } if (largo(r) > l) { while (largo(r + '...') > l) r = r.slice(0, -1); r = r.trimEnd() + '...'; } return r; }
 function pannello(p) {
   if (p.hd) { p.modo('pannello'); p.hd.r(0, BS, BW, BH - BS, 1); } else p.r(0, SH, W, H - SH, 1); if (E.mini) return E.mini.disegna(p);
   if (E.scelte) { const q = E.scelte, k = opzioneSotto(); q.opz.slice(q.top, q.top + 5).forEach((o, i) => p.t(o.t, 5, 147 + i * 10, i + q.top === k ? 34 : o.fatto ? 39 : 35)); if (q.opz.length > 5) { p.t('▲', 312, 148, q.top ? 34 : 38); p.t('▼', 312, 188, q.top + 5 < q.opz.length ? 34 : 38); } return; }
-  if (E.occ && !E.attesa && !E.su.verbi) return; { const q = frase(); p.tc(q, Math.min(160, AIUTO_X - 4 - largo(q) / 2), 146, E.ogg1 ? 34 : 35); } disegnaAiuto(p); const vd = E.sopraOgg && !E.verbo ? (E.sopraOgg.png && !E.sopraOgg.def ? 'parla' : E.sopraOgg.def || (E.sopraOgg.esce ? '' : 'esamina')) : '';
+  if (E.occ && !E.attesa && !E.su.verbi) return; { const q = fraseCorta(MENU_X - 8); p.tc(q, Math.min(160, MENU_X - 4 - largo(q) / 2), 146, E.ogg1 ? 34 : 35); } disegnaPulsanteMenu(p); disegnaAiuto(p); const vd = E.sopraOgg && !E.verbo ? (E.sopraOgg.png && !E.sopraOgg.def ? 'parla' : E.sopraOgg.def || (E.sopraOgg.esce ? '' : 'esamina')) : '';
   VERBI.forEach(([k, n], i) => { const x = VX[i % 3], y = 158 + Math.floor(i / 3) * 14; const su = E.my > 155 && E.mx >= x && E.mx < VX[i % 3 + 1] && E.my >= y - 3 && E.my < y + 11; verbo(p, n, x + ((VX[i % 3 + 1] - VX[i % 3] - largoV(n)) >> 1), y, E.verbo === k || su ? 34 : vd === k ? 35 : 33); });
   const chi = E.st && E.st.chi ? E.st.chi() : WIP; WIP.forEach((w, i) => { const x = 150 + (i % 2) * 20, y = 156 + (i >> 1) * 21; const io = S.capo === w; p.r(x, y, 19, 20, io ? 38 : 37); if (E.st && !E.st.niente && chi.includes(w)) { const s = sprite(w + S.costume, 's', 0); const c = cima(w + S.costume); ritratto(p, s, x + 1, y + 1, (s.w >> 1) - 8, s.h - 4 - c + (({ carlo: { '': 8, _m: 15, _s: 8 }, massimo: { '': 4, _m: 8, _s: 4 }, matteo: { _m: 6 }, andrea: { _p: 4 } })[w][S.costume] || 2)); } p.b(x, y, 19, 20, io ? 34 : 38); });
   p.t('▲', 192, 160, E.scorri ? 34 : 38); p.t('▼', 192, 186, S.inv.length > (E.scorri + 2) * 4 ? 34 : 38);
@@ -1142,7 +1144,7 @@ function clic(destro) {
   if (E.mini) return E.mini.clic(x, y, destro); if (E.scelte) { const q = E.scelte; if (q.opz.length > 5 && x > 306) { q.top = Math.max(0, Math.min(q.opz.length - 5, q.top + (y < 172 ? -1 : 1))); return; } const k = opzioneSotto(); if (k >= 0) { fx('clic'); E.scelte = null; q.r(q.opz[k].v); } return; }
   if (E.occ) { const q = E.timer.filter(z => z.clic); if (q.length) { E.timer = E.timer.filter(z => !z.clic && !z.suono); q.forEach(z => z.r()); return; } if (!E.camminata) return; const a = E.att[S.capo]; if (a && a.arrivo) { const r = a.arrivo; a.arrivo = null; r(false); a.tx = a.x; a.ty = a.y; } else return; setTimeout(() => clic(destro), 0); return; }
   if (y >= SH) {
-    if (y < 155) { if (x >= AIUTO_X) return aiuto(); E.verbo = null; E.ogg1 = null; return; } if (x < 148) { const i = (x < VX[1] ? 0 : x < VX[2] ? 1 : 2) + 3 * Math.floor((y - 155) / 14); if (VERBI[i]) { E.verbo = E.verbo === VERBI[i][0] ? null : VERBI[i][0]; E.ogg1 = null; fx('clic'); } return; }
+    if (y < 155) { if (x >= AIUTO_X) return aiuto(); if (x >= MENU_X) return apriMenu(); E.verbo = null; E.ogg1 = null; return; } if (x < 148) { const i = (x < VX[1] ? 0 : x < VX[2] ? 1 : 2) + 3 * Math.floor((y - 155) / 14); if (VERBI[i]) { E.verbo = E.verbo === VERBI[i][0] ? null : VERBI[i][0]; E.ogg1 = null; fx('clic'); } return; }
     if (x < 190) { const i = (x < 170 ? 0 : 1) + (y < 177 ? 0 : 2); return cambia(WIP[i]); } if (x < 199) { E.scorri = Math.max(0, Math.min(Math.max(0, Math.ceil(S.inv.length / 4) - 2), E.scorri + (y < 178 ? -1 : 1))); return; }
   }
   const o = sotto(x, y); let v = E.verbo; if (destro) { if (!o) { E.verbo = null; E.ogg1 = null; return; } v = o.inv ? 'esamina' : o.def || (o.png ? 'parla' : o.esce ? 'vai' : 'esamina'); E.ogg1 = null; }
@@ -1651,7 +1653,9 @@ const NOMIP = ['', 'PARTE PRIMA', 'PARTE SECONDA', 'PARTE TERZA'];
 
 /* ============ pulsante AIUTO: sempre a schermo, funziona dalla prima scena ============
    Usa gli stessi indizi del Simone: prima un suggerimento, poi la soluzione precisa. */
-const AIUTO_X = 284;
+const AIUTO_X = 286;
+// accanto c'e' MENU: sul tablet non c'e' il tasto Esc. Sta fuori dal riquadro del menu (che finisce a 258), cosi' un doppio tocco non sceglie una voce per sbaglio
+const MENU_X = 258;
 function indizioPrologo() {
   const f = S.f;
   if (f.fagioliMangiati) return ['adesso fa tutto la digestione', 'basta aspettare'];
@@ -1663,7 +1667,7 @@ function indizioPrologo() {
   return ['quel calzino, a occhi chiusi, è incenso', 'dobbiamo cliccare il calzino in basso a destra, e poi la bionda'];
 }
 const maiuscola = t => t[0].toUpperCase() + t.slice(1) + '.';
-const COMANDI = '*: Cliccate una persona per parlarle, una cosa per usarla o guardarla, il pavimento per camminare.\n*: I verbi in basso servono per fare altro: prima il verbo, poi la cosa. Esempio: "Prendi", e poi la chitarra.\n*: Le cose che avete in tasca sono in basso a destra. Per darne una a qualcuno: cliccate la cosa, e poi la persona.\n*: Col tasto H si vede tutto quello che si può toccare. Col tasto Esc si saltano le scene, o si salva la partita.';
+const COMANDI = '*: Cliccate una persona per parlarle, una cosa per usarla o guardarla, il pavimento per camminare.\n*: I verbi in basso servono per fare altro: prima il verbo, poi la cosa. Esempio: "Prendi", e poi la chitarra.\n*: Le cose che avete in tasca sono in basso a destra. Per darne una a qualcuno: cliccate la cosa, e poi la persona.\n*: Col pulsante MENU, accanto ad AIUTO, si salva e si carica la partita.\n*: Col tasto H si vede tutto quello che si può toccare. Col tasto Esc si saltano le scene.';
 async function aiuto() {
   if (E.occ) return; E.verbo = null; E.ogg1 = null; E.fermi = 0; fx('clic');
   await copione(async () => {
@@ -1675,7 +1679,9 @@ async function aiuto() {
 function controllaFermi(dt) {
   if (E.occ || E.menu || E.titolo || E.cartello || !S.stanza) return; E.fermi = (E.fermi || 0) + dt; if (E.ms < (E.guardaIndizio || 0)) return; E.guardaIndizio = E.ms + 1000; const k = S.parte + indizio()[1]; if (k !== E.ultimoIndizio) { E.ultimoIndizio = k; E.fermi = 0; }
 }
-function disegnaAiuto(p) { const su = E.my >= SH && E.my < 155 && E.mx >= AIUTO_X, lampeggia = E.fermi > 60000 && Math.floor(E.ms / 400) & 1; p.r(AIUTO_X, 145, 35, 10, su || lampeggia ? 38 : 37); p.tc('AIUTO', AIUTO_X + 18, 146, su || lampeggia ? 34 : 9); }
+function disegnaAiuto(p) { const su = E.my >= SH && E.my < 155 && E.mx >= AIUTO_X, lampeggia = E.fermi > 60000 && Math.floor(E.ms / 400) & 1; p.r(AIUTO_X, 145, 33, 10, su || lampeggia ? 38 : 37); p.tc('AIUTO', AIUTO_X + 16, 146, su || lampeggia ? 34 : 9); }
+function disegnaPulsanteMenu(p) { const su = E.my >= SH && E.my < 155 && E.mx >= MENU_X && E.mx < AIUTO_X; p.r(MENU_X, 145, 27, 10, su ? 38 : 37); p.tc('MENU', MENU_X + 13, 146, su ? 34 : 9); }
+function apriMenu() { E.verbo = null; E.ogg1 = null; fx('clic'); E.menu = 'main'; }
 
 /* ============ titolo, compagni, prologo 998 d.C. ============ */
 const fiamma = (p, x, y, t, k = 1) => { const f = Math.floor(t / 90) + x; for (let i = 0; i < 5 * k; i++) { const h = Math.round((3 + ((f * 7 + i * 13) % 5)) * k); p.r(x - 2 * k + i, y - h, 1, h, 28); p.r(x - 2 * k + i, y - Math.round(h * .7), 1, Math.round(h * .7), 6); if (i > 0 && i < 5 * k - 1) p.r(x - 2 * k + i, y - Math.round(h * .4), 1, Math.round(h * .4), 9); } };
@@ -1731,7 +1737,7 @@ STANZE.bettola = {
   async arrivo() {
     if (F.intro) return; F.intro = 1;
     await bla('*: Dietro le verdi colline orobiche, a pochi passi dal leggendario monte Misma, sorge la bettola della bionda.\n*: Quattro giovani menestrelli, i Workinus et Progretis, famosi per le loro canzoni raccapriccianti, entrarono in quella locanda...\nmassimo: Una Beks.\nbionda: Chellè mai una Beks?\nmassimo: Scusatemi. Ogni tanto ho delle visioni futuristiche.\nmatteo: Raga, il tizio con la piuma ha il sigillo del re! Quello cerca musicisti!\nandrea: E allora noi cosa c’entriamo?\ncarlo: Lasciate parlare me, che sono quello coi capelli.');
-    await bla('*: Cliccate una persona per parlarle, una cosa per usarla o guardarla. I verbi in basso servono per fare altro.\n*: Se vi bloccate, cliccate AIUTO in basso a destra: dice cosa fare. Col tasto H si vede tutto quello che si può toccare.\n*: Per cominciare: fatevi assumere dal re. Parlate col tizio con la piuma.');
+    await bla('*: Cliccate una persona per parlarle, una cosa per usarla o guardarla. I verbi in basso servono per fare altro.\n*: Se vi bloccate, cliccate AIUTO in basso a destra: dice cosa fare. Per salvare c’è MENU, lì accanto. Col tasto H si vede tutto quello che si può toccare.\n*: Per cominciare: fatevi assumere dal re. Parlate col tizio con la piuma.');
   }
 };
 const spintaMagi = () => bla(F.quanti ? 'matteo: Ci vorrebbe uno che ci ha contati male.\ncarlo: L’emissario! Lui ha scritto "tre"!' : 'matteo: Ci vorrebbe uno importante che dica che siamo in tre.\ncarlo: Quello con la piuma. Andiamo a parlarci.');

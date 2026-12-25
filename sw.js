@@ -1,5 +1,5 @@
 // Fa funzionare il gioco anche senza rete: prima si prova il sito (cosi' gli aggiornamenti arrivano), poi la copia salvata.
-const COPIA = 'wip-adventures-7da27b9f16', FILE = ['./', 'manifest.webmanifest', 'icona-64.png', 'icona-192.png', 'icona-512.png'];
+const COPIA = 'wip-adventures-7e7aad4c70', FILE = ['./', 'manifest.webmanifest', 'icona-64.png', 'icona-192.png', 'icona-512.png'];
 self.addEventListener('install', e => { self.skipWaiting(); e.waitUntil(caches.open(COPIA).then(c => c.addAll(FILE.map(f => new Request(f, { cache: 'reload' }))))); });
 // sullo stesso indirizzo ci sono altri siti: si buttano solo le copie vecchie di questo gioco
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('wip-adventures-') && n !== COPIA).map(n => caches.delete(n)))).then(() => self.clients.claim())));
