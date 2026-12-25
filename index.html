@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>The Wip Adventures</title>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>The Wip Adventures</title><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icona-64.png"><link rel="apple-touch-icon" href="icona-iphone.png"><meta name="theme-color" content="#000000"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Wip Adventures"><meta name="apple-mobile-web-app-status-bar-style" content="black"><script>if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})</script>
 <style>html,body{margin:0;height:100%;background:#000;overflow:hidden}body{display:flex;align-items:center;justify-content:center}canvas{image-rendering:pixelated;cursor:none;touch-action:none;display:block}</style></head>
 <body><canvas id="gioco" width="640" height="480" aria-label="The Wip Adventures, avventura grafica"></canvas><script>
 'use strict';
@@ -1034,7 +1034,7 @@ async function esegui(v, o, o2) {
 }
 
 /* ---- salvataggi ---- */
-const MEM = { d: {} }; const LS = () => { try { return typeof localStorage !== 'undefined' ? localStorage : null; } catch (e) { return null; } };
+const MEM = { d: {} }; let LS = () => { try { return typeof localStorage !== 'undefined' ? localStorage : null; } catch (e) { return null; } };
 function salva(n) { if (!S.stanza || (E.st && E.st.nosalva)) return; S.quando = Date.now(); const j = JSON.stringify(S); MEM.d[n] = j; const l = LS(); try { l && l.setItem('wipadv_' + n, j); } catch (e) { } }
 const siSalva = () => !E.occ && !E.titolo && !!S.stanza && !(E.st && E.st.nosalva); // il menu offre "Salva partita" solo dove si salva davvero
 function leggi(n) { const l = LS(); let j = null; try { j = l && l.getItem('wipadv_' + n); } catch (e) { } j = j || MEM.d[n]; try { return j ? JSON.parse(j) : null; } catch (e) { return null; } }
@@ -1129,9 +1129,10 @@ const quando = s => s ? `${(STANZE[s.stanza] || {}).nome || '?'}, ${Math.floor(s
 function rigaPartita(pre, s) { let t = pre + quando(s); if (largo(t) <= 188) return t; const coda = '..., ' + Math.floor(s.tempo / 60000) + ' min'; let n = pre + STANZE[s.stanza].nome; while (largo(n + coda) > 188) n = n.slice(0, -1); return n.trimEnd() + coda; }
 function vociMenu() { const m = E.menu; if (m === 'salva') return [1, 2, 3].map(i => [rigaPartita(i + '. ', leggi('s' + i)), () => { salva('s' + i); fx('prendi'); E.menu = 'main'; }]).concat([['Esporta tutto in un file', esporta], ['Indietro', () => { E.menu = 'main'; }]]); if (m === 'carica') return ['auto', 's1', 's2', 's3'].map((k, i) => [rigaPartita(i ? i + '. ' : 'Automatico: ', leggi(k)), () => { if (leggi(k)) carica(k); }]).concat([...(ciSonoPartite() ? [['Esporta tutto in un file', esporta]] : []), ...(E.titolo ? [['Importa da un file', importa]] : []), ['Indietro', () => { E.menu = E.titolo ? null : 'main'; }]]);
   if (m === 'avviso') return [...E.avviso.righe.map(t => [t]), ['Ho capito', () => { E.menu = E.avviso.dopo; }]]; if (m === 'importa') return [['Le partite del file vanno al posto'], ['di quelle negli stessi spazi qui.'], ['Sì, sostituisci', mettiImportate], ['No, lascia tutto com’è', () => { E.daImportare = null; E.menu = 'carica'; }]];
+  if (m === 'installa') return [['Così si apre con la sua icona,'], ['senza browser e anche senza rete.'], ['Sì, installa', installaApp], ['No, gioco qui', () => { E.menu = null; }]];
   if (m === 'nuova') return [['Sì, e butto la partita vecchia', () => { E.menu = null; nuovaPartita(); }], ['No, torno indietro', () => { E.menu = null; }]];
-  return [['Continua', () => { E.menu = null; }], ...(siSalva() ? [['Salva partita', () => { E.menu = 'salva'; }]] : []), ['Carica partita', () => { E.menu = 'carica'; }], ...vociAudio(), ['Testo: ' + ['lento', 'normale', 'svelto'][OPZ.testo], () => { OPZ.testo = (OPZ.testo + 1) % 3; salvaOpz(); }], ['Torna al titolo', () => { E.menu = null; vaiTitolo(); }]]; }
-function disegnaMenu(p) { const v = vociMenu(), h = v.length * 14 + 30, y = 100 - (h >> 1); p.r(60, y, 200, h, 36); p.b(60, y, 200, h, 33); p.b(62, y + 2, 196, h - 4, 38); p.tc({ salva: 'DOVE SALVO?', carica: 'COSA CARICO?', nuova: 'RICOMINCIO DA CAPO?', importa: 'QUI CI SONO GIÀ PARTITE', avviso: E.avviso && E.avviso.titolo }[E.menu] || 'PAUSA PIPÌ', 160, y + 8, 9); v.forEach(([t, f], i) => p.tc(t, 160, y + 24 + i * 14, menuSotto() === i ? 34 : f ? 35 : 22)); }
+  return [['Continua', () => { E.menu = null; }], ...(siSalva() ? [['Salva partita', () => { E.menu = 'salva'; }]] : []), ['Carica partita', () => { E.menu = 'carica'; }], ...vociAudio(), ['Testo: ' + ['lento', 'normale', 'svelto'][OPZ.testo], () => { OPZ.testo = (OPZ.testo + 1) % 3; salvaOpz(); }], ...(siInstalla() ? [['Installa come app', installaApp]] : []), ['Torna al titolo', () => { E.menu = null; vaiTitolo(); }]]; }
+function disegnaMenu(p) { const v = vociMenu(), h = v.length * 14 + 30, y = 100 - (h >> 1); p.r(60, y, 200, h, 36); p.b(60, y, 200, h, 33); p.b(62, y + 2, 196, h - 4, 38); p.tc({ salva: 'DOVE SALVO?', carica: 'COSA CARICO?', nuova: 'RICOMINCIO DA CAPO?', installa: 'LO INSTALLO COME APP?', importa: 'QUI CI SONO GIÀ PARTITE', avviso: E.avviso && E.avviso.titolo }[E.menu] || 'PAUSA PIPÌ', 160, y + 8, 9); v.forEach(([t, f], i) => p.tc(t, 160, y + 24 + i * 14, menuSotto() === i ? 34 : f ? 35 : 22)); }
 function menuSotto() { const v = vociMenu(), y = 100 - ((v.length * 14 + 30) >> 1) + 22; const i = Math.floor((E.my - y) / 14); return E.mx > 62 && E.mx < 258 && i >= 0 && i < v.length && v[i][1] ? i : -1; }
 
 /* ---- clic ---- */
@@ -1493,6 +1494,24 @@ function leggiFile(testo) { let d; try { d = JSON.parse(testo); } catch (e) { re
 function mettiImportate() {
   const p = E.daImportare; E.daImportare = null; const l = LS(); let ok = true; for (const k in p) { const j = JSON.stringify(p[k]); MEM.d[k] = j; try { l && l.setItem('wipadv_' + k, j); } catch (e) { ok = false; } }
   if (!ok) return avviso('NON CI SIAMO', ['Il browser non mi lascia', 'salvare le partite.']); fx('prendi'); const n = Object.keys(p).length; avviso('IMPORTATO!', [n === 1 ? 'Una partita, pronta da caricare.' : n + ' partite, pronte da caricare.']);
+}
+
+/* ============ il gioco come app: proposta di installazione ============
+   Funziona solo sul sito (la pagina ha il manifesto dell'app); nel file aperto col doppio clic non compare niente.
+   Il browser non lascia installare senza un clic: al titolo lo si propone una volta sola, poi resta nel menu di pausa. */
+const APP = { evento: null, iphone: false, proposta: false };
+const siInstalla = () => !!APP.evento || APP.iphone;
+function proponiApp() { // chiamata a ogni fotogramma dall'avvio
+  if (APP.proposta || !siInstalla() || !E.titolo || E.menu) return; APP.proposta = true; const l = LS();
+  try { if (l && l.getItem('wipadv_app')) return; l && l.setItem('wipadv_app', '1'); } catch (e) { } E.menu = 'installa';
+}
+function installaApp() {
+  const dopo = E.titolo ? null : 'main'; if (!APP.evento) return avviso('SULL’IPHONE SI FA COSÌ', ['Toccate Condividi (il quadrato', 'con la freccia in su), e poi', '"Aggiungi alla schermata Home".'], dopo);
+  E.menu = dopo; E.gesto = () => { const e = APP.evento; APP.evento = null; if (e) e.prompt(); };
+}
+if (typeof document !== 'undefined' && document.querySelector('link[rel=manifest]')) {
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); APP.evento = e; }); addEventListener('appinstalled', () => { APP.evento = null; });
+  APP.iphone = !navigator.standalone && (/iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1));
 }
 
 /* ============ barzellette, icone, inventario, aiuto del Simone ============ */
@@ -2992,7 +3011,7 @@ if (typeof document !== 'undefined') (() => {
   const pos = e => { const r = cv.getBoundingClientRect(); punta((e.clientX - r.left) / r.width * BW, (e.clientY - r.top) / r.height * BH); E.sopraOgg = E.menu || E.titolo || E.cartello || E.occ ? null : sotto(E.mx, E.my); };
   cv.addEventListener('pointermove', e => { E.mouse = e.pointerType === 'mouse'; pos(e); }); cv.addEventListener('pointerdown', e => { e.preventDefault(); pos(e); E.gesto = null; clic(e.button === 2); }); cv.addEventListener('click', () => { const g = E.gesto; E.gesto = null; if (g) g(); }); cv.addEventListener('contextmenu', e => e.preventDefault()); cv.addEventListener('pointerleave', () => { E.mouse = false; });
   addEventListener('keydown', e => { if (e.key === 'Tab' || e.key === 'h' || e.key === 'H') { E.evidenzia = true; e.preventDefault(); return; } if (e.key === 'F5' || e.key === 'F1' || e.key === ' ') e.preventDefault(); if (e.key === 'f' || e.key === 'F') { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen && document.documentElement.requestFullscreen().catch(() => { }); return; } AU.avvia(); if (!e.repeat) tasto(e.key); }); addEventListener('keyup', e => { if (e.key === 'Tab' || e.key === 'h' || e.key === 'H') E.evidenzia = false; });
-  let u = performance.now(); const giro = n => { const dt = Math.min(60, n - u); u = n; passo(dt); punta(E.px, E.py); if (!E.occ && !E.menu) E.sopraOgg = E.titolo || E.cartello ? null : sotto(E.mx, E.my); disegna(); cx.putImageData(im, 0, 0); requestAnimationFrame(giro); }; vaiTitolo(); requestAnimationFrame(giro);
+  let u = performance.now(); const giro = n => { const dt = Math.min(60, n - u); u = n; proponiApp(); passo(dt); punta(E.px, E.py); if (!E.occ && !E.menu) E.sopraOgg = E.titolo || E.cartello ? null : sotto(E.mx, E.my); disegna(); cx.putImageData(im, 0, 0); requestAnimationFrame(giro); }; vaiTitolo(); requestAnimationFrame(giro);
 })();
 
 </script></body></html>

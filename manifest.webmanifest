@@ -1,0 +1,19 @@
+{
+  "id": "./",
+  "name": "The Wip Adventures",
+  "short_name": "Wip Adventures",
+  "description": "Il segreto del Gremoldo: un'avventura grafica demenziale in pixel.",
+  "lang": "it",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#000000",
+  "theme_color": "#000000",
+  "categories": ["games"],
+  "icons": [
+    { "src": "icona-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icona-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icona-piena-560.png", "sizes": "560x560", "type": "image/png", "purpose": "maskable" }
+  ]
+}
